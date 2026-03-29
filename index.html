@@ -1,0 +1,183 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Speak Easy - Advanced TTS</title>
+    <link href="https://fonts.googleapis.com/css2?family=Roboto:wght@300;400;700&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --primary: #4CAF50;
+            --primary-dark: #388E3C;
+            --secondary: #2196F3;
+            --bg: #e0f2f7;
+            --card: #ffffff;
+            --text: #333;
+        }
+
+        body {
+            font-family: 'Roboto', sans-serif;
+            background-color: var(--bg);
+            margin: 0;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .container {
+            background: var(--card);
+            padding: 30px;
+            border-radius: 15px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.1);
+            width: 100%;
+            max-width: 650px;
+        }
+
+        h1 {
+            text-align: center;
+            color: var(--primary-dark);
+            margin-top: 0;
+        }
+
+        textarea {
+            width: 100%;
+            height: 150px;
+            padding: 15px;
+            border: 2px solid #ddd;
+            border-radius: 10px;
+            font-size: 16px;
+            box-sizing: border-box;
+            transition: border-color 0.3s;
+        }
+
+        textarea:focus {
+            border-color: var(--primary);
+            outline: none;
+        }
+
+        .controls {
+            margin-top: 20px;
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 10px;
+        }
+
+        select {
+            grid-column: span 2;
+            padding: 12px;
+            border-radius: 8px;
+            border: 1px solid #ccc;
+            font-size: 15px;
+        }
+
+        button {
+            padding: 12px;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            font-weight: bold;
+            color: white;
+            transition: opacity 0.2s, transform 0.1s;
+        }
+
+        button:active { transform: scale(0.98); }
+        button:disabled { opacity: 0.5; cursor: not-allowed; }
+
+        #speak { background: var(--primary); grid-column: span 2; }
+        #pause { background: var(--secondary); }
+        #resume { background: var(--secondary); }
+        #stop { background: #f44336; grid-column: span 2; }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <h1>🔊 Speak Easy</h1>
+    <textarea id="text" placeholder="Type something for me to say..."></textarea>
+    
+    <div class="controls">
+        <select id="voices"></select>
+        <button id="speak">Speak</button>
+        <button id="pause" disabled>Pause</button>
+        <button id="resume" disabled>Resume</button>
+        <button id="stop" disabled>Stop</button>
+    </div>
+</div>
+
+<script>
+    const speech = window.speechSynthesis;
+    const voiceSelect = document.getElementById('voices');
+    const textInput = document.getElementById('text');
+    const btnSpeak = document.getElementById('speak');
+    const btnPause = document.getElementById('pause');
+    const btnResume = document.getElementById('resume');
+    const btnStop = document.getElementById('stop');
+
+    let voices = [];
+
+    // 1. Load Voices properly
+    function loadVoices() {
+        voices = speech.getVoices();
+        voiceSelect.innerHTML = voices
+            .map(v => `<option value="${v.name}">${v.name} (${v.lang})</option>`)
+            .join('');
+    }
+
+    // Chrome and others load voices async
+    if (speech.onvoiceschanged !== undefined) {
+        speech.onvoiceschanged = loadVoices;
+    }
+    loadVoices();
+
+    // 2. Speak Logic
+    btnSpeak.onclick = () => {
+        if (textInput.value.trim() === "") return;
+
+        speech.cancel(); // Reset any stuck speech
+
+        const utterance = new SpeechSynthesisUtterance(textInput.value);
+        const selectedVoice = voices.find(v => v.name === voiceSelect.value);
+        if (selectedVoice) utterance.voice = selectedVoice;
+
+        utterance.onstart = () => {
+            btnSpeak.disabled = true;
+            btnPause.disabled = false;
+            btnStop.disabled = false;
+        };
+
+        utterance.onend = () => {
+            btnSpeak.disabled = false;
+            btnPause.disabled = true;
+            btnResume.disabled = true;
+            btnStop.disabled = true;
+        };
+
+        speech.speak(utterance);
+    };
+
+    // 3. Control Logic
+    btnPause.onclick = () => {
+        speech.pause();
+        btnPause.disabled = true;
+        btnResume.disabled = false;
+    };
+
+    btnResume.onclick = () => {
+        speech.resume();
+        btnResume.disabled = true;
+        btnPause.disabled = false;
+    };
+
+    btnStop.onclick = () => {
+        speech.cancel();
+        btnSpeak.disabled = false;
+        btnPause.disabled = true;
+        btnResume.disabled = true;
+        btnStop.disabled = true;
+    };
+</script>
+
+</body>
+</html>
